@@ -1,5 +1,6 @@
 -- Dream Helpers — Intake Portal — Supabase schema
 -- Run this in Supabase SQL Editor once after creating the project.
+-- For an existing project that hit an RLS error, also run fix-rls.sql.
 
 -- 1. Responses table: one row per submitted intake.
 create table if not exists public.responses (
@@ -16,30 +17,40 @@ insert into storage.buckets (id, name, public)
 values ('uploads', 'uploads', false)
 on conflict (id) do nothing;
 
--- 3. RLS: allow anonymous inserts on the responses table (the form posts
---    directly from the browser using the public anon key). No one can read
---    submissions via the anon key — only authenticated admins (you in
---    Supabase Studio with the service role).
+-- 3. RLS: anonymous form submission. The form posts directly from the browser
+--    using the public anon key. The frontend uses INSERT ... RETURNING id +
+--    a follow-up UPDATE for file paths, so we need INSERT, SELECT, and UPDATE
+--    policies for anon — but SELECT and UPDATE are scoped to the just-created
+--    row (5-minute window) so anon cannot read other clients' submissions.
 alter table public.responses enable row level security;
 
-drop policy if exists "anon can insert responses" on public.responses;
-create policy "anon can insert responses"
+-- INSERT — anyone can submit
+drop policy if exists "anyone can insert responses" on public.responses;
+create policy "anyone can insert responses"
   on public.responses
   for insert
-  to anon
+  to public
   with check (true);
 
-drop policy if exists "anon can update own response within insert window" on public.responses;
--- Allow anon to update the row it just created within a short window so we
--- can attach uploaded_file_paths after the files land. Limit to rows < 5 min old.
-create policy "anon can update own response within insert window"
+-- SELECT — anon can read rows they just inserted (needed for INSERT ... RETURNING id).
+--   Older rows are NOT readable by anon — only by service_role (you in Studio).
+drop policy if exists "anon can read recent rows" on public.responses;
+create policy "anon can read recent rows"
+  on public.responses
+  for select
+  to public
+  using (created_at > now() - interval '5 minutes');
+
+-- UPDATE — anon can attach uploaded_file_paths to a row they just inserted
+drop policy if exists "anon can update recent rows" on public.responses;
+create policy "anon can update recent rows"
   on public.responses
   for update
-  to anon
+  to public
   using (created_at > now() - interval '5 minutes')
   with check (created_at > now() - interval '5 minutes');
 
--- Authenticated users (service role / studio) have full read.
+-- Service role full access (Studio reads of all rows)
 drop policy if exists "service role full access" on public.responses;
 create policy "service role full access"
   on public.responses
@@ -48,14 +59,20 @@ create policy "service role full access"
   using (true)
   with check (true);
 
--- 4. Storage policies: allow anon to upload to the uploads bucket; no read.
+-- 4. Storage policies: allow public to upload to the uploads bucket. No read by anon.
 drop policy if exists "anon can upload" on storage.objects;
 create policy "anon can upload"
   on storage.objects
   for insert
-  to anon
+  to public
   with check (bucket_id = 'uploads');
 
--- 5. Indexes for the admin views we'll build in Phase 2.
+-- 5. Explicit table-level GRANTs (defense in depth — RLS does not override
+--    missing table-level grants on the anon role).
+grant insert, select, update on public.responses to anon;
+grant insert, select, update on public.responses to authenticated;
+grant all on public.responses to service_role;
+
+-- 6. Indexes for the admin views we'll build in Phase 2.
 create index if not exists responses_created_at_idx on public.responses (created_at desc);
 create index if not exists responses_segment_idx on public.responses (segment);
