@@ -1,0 +1,74 @@
+---
+interface Props {
+  title?: string;
+  description?: string;
+}
+const {
+  title = 'Dream Helpers — Founder Hours Audit Intake',
+  description = "Confidential intake questionnaire for the Dream Helpers Founder Hours Audit.",
+} = Astro.props;
+---
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="description" content={description} />
+    <link rel="icon" type="image/svg+xml" href={`${import.meta.env.BASE_URL}favicon.svg`} />
+    <link rel="preconnect" href="https://rsms.me/" />
+    <link rel="stylesheet" href="https://rsms.me/inter/inter.css" />
+    <title>{title}</title>
+  </head>
+  <body class="min-h-screen bg-ink-950 text-ink-100 antialiased font-sans">
+    <header class="border-b border-ink-800 bg-ink-950/80 backdrop-blur">
+      <div class="max-w-3xl mx-auto px-4 sm:px-6 py-4 flex items-center gap-3">
+        <div class="h-8 w-8 rounded-md bg-gradient-to-br from-brand-accent to-sky-400 flex items-center justify-center text-ink-950 font-bold text-sm">DH</div>
+        <div>
+          <div class="text-sm font-semibold text-ink-50 leading-none">Dream Helpers</div>
+          <div class="text-[10px] text-ink-500 mt-0.5">Founder Hours Audit intake</div>
+        </div>
+      </div>
+    </header>
+    <main class="max-w-3xl mx-auto px-4 sm:px-6 py-8">
+      <slot />
+    </main>
+    <footer class="border-t border-ink-800 py-4 px-4 text-[11px] text-ink-500 text-center">
+      Your answers are confidential. Stored only for the duration of this audit.
+    </footer>
+    <style is:global>
+      body {
+        background:
+          radial-gradient(1200px 600px at 10% -10%, rgba(183,122,255,0.07), transparent 60%),
+          radial-gradient(900px 500px at 110% 10%, rgba(125,211,252,0.05), transparent 60%),
+          #0b0c10;
+      }
+      .input {
+        @apply w-full rounded-md border border-ink-700 bg-ink-900 px-3 py-2 text-sm text-ink-100 placeholder:text-ink-500 focus:outline-none focus:border-brand-accent focus:ring-2 focus:ring-brand-accent/20;
+      }
+      .label {
+        @apply block text-sm font-medium text-ink-200 mb-1;
+      }
+      .help {
+        @apply text-xs text-ink-400 mt-1;
+      }
+      .section {
+        @apply space-y-5 py-6 border-t border-ink-800;
+      }
+      .section-header {
+        @apply text-lg font-semibold text-ink-50;
+      }
+      .section-sub {
+        @apply text-sm text-ink-400 mt-1;
+      }
+      .btn {
+        @apply inline-flex items-center justify-center gap-2 rounded-md px-5 py-3 text-sm font-medium transition disabled:opacity-50 disabled:cursor-not-allowed;
+      }
+      .btn-primary {
+        @apply btn bg-brand-accent text-ink-950 hover:bg-brand-accent2;
+      }
+      .req {
+        @apply text-brand-accent ml-0.5;
+      }
+    </style>
+  </body>
+</html>
